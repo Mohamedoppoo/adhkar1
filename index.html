@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="أذكار">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <title>أذكار الساعات</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #f1f5f9;
+      --card:         #ffffff;
+      --accent:       #1d4ed8;
+      --accent-lt:    #eff6ff;
+      --accent-text:  #1e40af;
+      --text:         #0f172a;
+      --text2:        #475569;
+      --text3:        #94a3b8;
+      --border:       #e2e8f0;
+      --green:        #15803d;
+      --green-lt:     #f0fdf4;
+      --green-mid:    #16a34a;
+      --amber:        #92400e;
+      --amber-lt:     #fffbeb;
+      --radius:       12px;
+      --shadow:       0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 16px 20px 12px;
+      padding-top: calc(16px + env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-title { font-size: 18px; font-weight: 600; }
+    .header-sub   { font-size: 12px; opacity: .75; margin-top: 2px; }
+    .header-clock {
+      background: rgba(255,255,255,.18);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    /* ── Notification banner ── */
+    #notif-banner {
+      background: var(--amber-lt);
+      border-bottom: 1px solid #fde68a;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--amber);
+    }
+    #notif-banner.hidden { display: none; }
+    #notif-banner button {
+      margin-right: auto;
+      background: var(--amber);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* ── Main content ── */
+    main { padding: 16px; }
+
+    /* ── Current hour banner ── */
+    #current-banner {
+      background: var(--accent-lt);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .current-dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.5; transform:scale(1.3); }
+    }
+    .current-label { font-size: 12px; color: var(--accent-text); font-weight: 600; margin-bottom: 4px; }
+    .current-dhikr { font-family: 'Amiri', serif; font-size: 17px; color: var(--text); line-height: 1.8; }
+
+    /* ── Section header ── */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin: 16px 0 10px;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+      transition: border-color .2s;
+    }
+    .card.active {
+      border-color: var(--accent);
+      border-width: 2px;
+    }
+    .card.done { border-color: #86efac; }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .time-badge {
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 3px 10px;
+      background: var(--bg);
+      color: var(--text2);
+    }
+    .card.active .time-badge {
+      background: var(--accent-lt);
+      color: var(--accent-text);
+    }
+    .badges { display: flex; align-items: center; gap: 6px; }
+    .source-badge {
+      font-size: 11px;
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+    .source-badge.confirmed {
+      background: var(--green-lt);
+      color: var(--green);
+    }
+    .source-badge.suggested {
+      background: var(--bg);
+      color: var(--text3);
+    }
+    .count-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text3);
+    }
+    .count-label.done-label { color: var(--green-mid); }
+
+    .dhikr-text {
+      font-family: 'Amiri', serif;
+      font-size: 15px;
+      line-height: 2;
+      color: var(--text);
+    }
+
+    .note-text {
+      font-size: 12px;
+      color: var(--text3);
+      line-height: 1.6;
+      border-right: 2px solid #bfdbfe;
+      padding-right: 8px;
+    }
+
+    /* ── Counter row ── */
+    .counter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .progress-wrap {
+      flex: 1;
+      height: 5px;
+      background: var(--bg);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 100px;
+      transition: width .25s ease;
+    }
+    .progress-fill.done-fill { background: var(--green-mid); }
+    .user-count { font-size: 11px; color: var(--text3); min-width: 24px; text-align: center; }
+    .tasbih-btn {
+      background: var(--accent-lt);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .tasbih-btn:active { transform: scale(.96); }
+    .tasbih-btn.done-btn {
+      background: var(--green-lt);
+      color: var(--green);
+    }
+
+    /* ── Bottom bar ── */
+    .bottom-bar {
+      margin-top: 24px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .bottom-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text2);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .bottom-btn:active { transform: scale(.97); }
+    .bottom-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── Install hint ── */
+    #install-hint {
+      margin-top: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.7;
+      text-align: center;
+    }
+    #install-hint strong { color: var(--accent-text); }
+    #install-hint.hidden { display: none; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 12px;
+      color: var(--text3);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div>
+    <div class="header-title">أذكار الساعات</div>
+    <div class="header-sub">١٦ ذكراً — من الفجر إلى العشاء</div>
+  </div>
+  <div class="header-clock" id="clock">--:--</div>
+</header>
+
+<!-- Notification banner -->
+<div id="notif-banner">
+  <span>🔔</span>
+  <span>فعّل الإشعارات لتذكيرك بذكر كل ساعة</span>
+  <button onclick="requestNotifications()">تفعيل</button>
+</div>
+
+<main>
+  <!-- Current hour banner -->
+  <div id="current-banner">
+    <div class="current-dot"></div>
+    <div>
+      <div class="current-label" id="current-label">ذكر الساعة الحالية</div>
+      <div class="current-dhikr" id="current-dhikr">—</div>
+    </div>
+  </div>
+
+  <div class="section-title">جدول الأذكار</div>
+  <div class="grid" id="grid"></div>
+
+  <div class="bottom-bar">
+    <button class="bottom-btn primary" onclick="scheduleAll()">🔔 جدول الإشعارات</button>
+    <button class="bottom-btn" onclick="resetAll()">↺ تعيين الكل</button>
+  </div>
+
+  <div id="install-hint">
+    <strong>تثبيت التطبيق:</strong> افتح القائمة في متصفحك ثم اختر<br>
+    "إضافة إلى الشاشة الرئيسية" للحصول على أيقونة مستقلة
+  </div>
+</main>
+
+<footer>صُنع بـ ♥ — أذكار الساعات</footer>
+
+<script>
+// ── Data ─────────────────────────────────────────────────
+const ADHKAR = [
+  { time:'05:00', label:'٥ فجراً',   dhikr:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',                                                                                                       count:33,  src:'confirmed', note:'تسبيح دبر الصلاة — صحيح مسلم' },
+  { time:'06:00', label:'٦ صباحاً',  dhikr:'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ',                                                                                   count:10,  src:'suggested', note:'كان النبي ﷺ يستغفر في اليوم أكثر من سبعين مرة' },
+  { time:'07:00', label:'٧ صباحاً',  dhikr:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',              count:10,  src:'confirmed', note:'كعتق عشر رقاب وكُتبت له مائة حسنة — صحيح مسلم' },
+  { time:'08:00', label:'٨ صباحاً',  dhikr:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',                                                                                 count:10,  src:'suggested', note:'من صلى عليه واحدة صلى الله عليه عشراً' },
+  { time:'09:00', label:'٩ صباحاً',  dhikr:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ',                                                                          count:10,  src:'suggested', note:'خفيفتان على اللسان ثقيلتان في الميزان' },
+  { time:'10:00', label:'١٠ صباحاً', dhikr:'سُبْحَانَ اللَّهِ (٣٣) · الْحَمْدُ لِلَّهِ (٣٣) · اللَّهُ أَكْبَرُ (٣٤)',                                                              count:100, src:'confirmed', note:'تسبيح دبر الصلوات — صحيح مسلم' },
+  { time:'11:00', label:'١١ صباحاً', dhikr:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',                                                                                             count:10,  src:'confirmed', note:'كنز من كنوز الجنة — صحيح البخاري' },
+  { time:'12:00', label:'١٢ ظهراً',  dhikr:'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',                                                                                                 count:7,   src:'suggested', note:'قالها إبراهيم ﵇ حين ألقي في النار' },
+  { time:'13:00', label:'١ ظهراً',   dhikr:'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ',                                                                                      count:7,   src:'suggested', note:'ذكر الغم والهم والحزن' },
+  { time:'14:00', label:'٢ عصراً',   dhikr:'لَا إِلَهَ إِلَّا اللَّهُ',                                                                                                             count:33,  src:'suggested', note:'أفضل الذكر' },
+  { time:'15:00', label:'٣ عصراً',   dhikr:'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ',                                                               count:25,  src:'confirmed', note:'كان النبي ﷺ يقولها مائة مرة في المجلس الواحد' },
+  { time:'16:00', label:'٤ عصراً',   dhikr:'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ',                                                     count:7,   src:'confirmed', note:'من أحب الدعاء إلى رسول الله ﷺ — سنن أبي داود' },
+  { time:'17:00', label:'٥ مساءً',   dhikr:'اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي',                                                               count:7,   src:'confirmed', note:'صحيح مسلم — جامع لخيري الدنيا والآخرة' },
+  { time:'18:00', label:'٦ مغرباً',  dhikr:'سُبْحَانَ اللَّهِ (٢٥) · الْحَمْدُ لِلَّهِ (٢٥) · لَا إِلَهَ إِلَّا اللَّهُ (٢٥) · اللَّهُ أَكْبَرُ (٢٥)',                            count:100, src:'suggested', note:'الباقيات الصالحات' },
+  { time:'19:00', label:'٧ عشاءً',   dhikr:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',              count:3,   src:'confirmed', note:'سنن أبي داود — من قالها لم يضره شيء حتى يصبح' },
+  { time:'20:00', label:'٨ عشاءً',   dhikr:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ',  count:1,   src:'confirmed', note:'سيد الاستغفار — صحيح البخاري' },
+];
+
+// ── State ─────────────────────────────────────────────────
+const counts = ADHKAR.map(() => 0);
+
+// ── Clock ─────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2,'0');
+  const m = now.getMinutes().toString().padStart(2,'0');
+  const el = document.getElementById('clock');
+  if (el) el.textContent = h + ':' + m;
+}
+
+function getCurrentHour() { return new Date().getHours(); }
+
+// ── Current dhikr banner ──────────────────────────────────
+function updateCurrentBanner() {
+  const ch = getCurrentHour();
+  const item = ADHKAR.find(a => parseInt(a.time) === ch);
+  const label = document.getElementById('current-label');
+  const dhikr = document.getElementById('current-dhikr');
+  if (item && label && dhikr) {
+    label.textContent = 'ذكر ' + item.label;
+    dhikr.textContent = item.dhikr;
+  } else if (dhikr) {
+    dhikr.textContent = 'لا يوجد ذكر مخصص لهذه الساعة';
+  }
+}
+
+// ── Render card ───────────────────────────────────────────
+function cardHTML(item, i) {
+  const ch   = getCurrentHour();
+  const ih   = parseInt(item.time);
+  const isNow  = ih === ch;
+  const max    = item.count;
+  const n      = counts[i];
+  const pct    = Math.min(100, Math.round(n / max * 100));
+  const done   = n >= max;
+
+  return `
+  <div class="card${isNow ? ' active' : ''}${done ? ' done' : ''}" id="card-${i}">
+    <div class="card-top">
+      <span class="time-badge">${item.label}</span>
+      <div class="badges">
+        <span class="source-badge ${item.src}">${item.src === 'confirmed' ? 'ثابت' : 'مقترح'}</span>
+        <span class="count-label${done ? ' done-label' : ''}">${done ? '✓ مكتمل' : max + ' مرة'}</span>
+      </div>
+    </div>
+    <div class="dhikr-text">${item.dhikr}</div>
+    <div class="note-text">${item.note}</div>
+    <div class="counter-row">
+      <div class="progress-wrap">
+        <div class="progress-fill${done ? ' done-fill' : ''}" style="width:${pct}%"></div>
+      </div>
+      <span class="user-count">${n}</span>
+      <button class="tasbih-btn${done ? ' done-btn' : ''}" onclick="increment(${i})">
+        ${done ? '↺ إعادة' : '+ سبّح'}
+      </button>
+    </div>
+  </div>`;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  if (grid) grid.innerHTML = ADHKAR.map((a, i) => cardHTML(a, i)).join('');
+}
+
+function patchCard(i) {
+  const old = document.getElementById('card-' + i);
+  if (!old) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = cardHTML(ADHKAR[i], i);
+  old.replaceWith(tmp.firstElementChild);
+}
+
+// ── Counter ───────────────────────────────────────────────
+window.increment = function(i) {
+  const max = ADHKAR[i].count;
+  counts[i] = counts[i] >= max ? 0 : counts[i] + 1;
+  patchCard(i);
+};
+
+window.resetAll = function() {
+  for (let i = 0; i < counts.length; i++) counts[i] = 0;
+  renderGrid();
+};
+
+// ── Notifications ─────────────────────────────────────────
+function updateNotifBanner() {
+  const banner = document.getElementById('notif-banner');
+  if (!banner) return;
+  if (!('Notification' in window)) { banner.classList.add('hidden'); return; }
+  if (Notification.permission === 'granted') { banner.classList.add('hidden'); return; }
+  if (Notification.permission === 'denied')  {
+    banner.innerHTML = '<span>🔕</span><span>الإشعارات محجوبة — يرجى السماح بها من إعدادات المتصفح</span>';
+  }
+}
+
+window.requestNotifications = async function() {
+  if (!('Notification' in window)) return;
+  const perm = await Notification.requestPermission();
+  updateNotifBanner();
+  if (perm === 'granted') await scheduleAll();
+};
+
+window.scheduleAll = async function() {
+  if (Notification.permission !== 'granted') {
+    await window.requestNotifications();
+    return;
+  }
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.ready;
+  if (!reg.active) return;
+
+  const now = new Date();
+  let scheduled = 0;
+
+  ADHKAR.forEach(item => {
+    const hour = parseInt(item.time);
+    const target = new Date();
+    target.setHours(hour, 0, 0, 0);
+    if (target <= now) return; // skip past hours today
+
+    const delay = target.getTime() - now.getTime();
+    reg.active.postMessage({
+      type: 'SCHEDULE',
+      id:    'adhkar-' + hour,
+      label: item.label,
+      dhikr: item.dhikr,
+      delay
+    });
+    scheduled++;
+  });
+
+  if (scheduled > 0) {
+    alert(`✅ تم جدولة ${scheduled} إشعار لبقية اليوم\nافتح التطبيق غداً صباحاً لتجديد الجدولة`);
+  } else {
+    alert('لا توجد ساعات متبقية اليوم — افتح التطبيق غداً لجدولة الإشعارات');
+  }
+};
+
+// ── PWA install prompt ────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const hint = document.getElementById('install-hint');
+  if (hint) {
+    hint.innerHTML = `<strong>تثبيت التطبيق كتطبيق مستقل</strong><br><br>
+      <button onclick="installApp()" style="background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-family:inherit;cursor:pointer;">
+        تثبيت التطبيق
+      </button>`;
+    hint.classList.remove('hidden');
+  }
+});
+
+window.installApp = async function() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  const hint = document.getElementById('install-hint');
+  if (hint) hint.classList.add('hidden');
+};
+
+window.addEventListener('appinstalled', () => {
+  const hint = document.getElementById('install-hint');
+  if (hint) hint.classList.add('hidden');
+});
+
+// ── Service Worker registration ───────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => console.log('SW registered'))
+    .catch(e => console.error('SW error', e));
+}
+
+// ── Init ──────────────────────────────────────────────────
+function init() {
+  updateClock();
+  updateCurrentBanner();
+  renderGrid();
+  updateNotifBanner();
+
+  // If already granted, hide banner
+  if (Notification.permission === 'granted') {
+    document.getElementById('notif-banner')?.classList.add('hidden');
+  }
+}
+
+init();
+setInterval(() => { updateClock(); }, 10000);
+setInterval(() => { updateCurrentBanner(); renderGrid(); }, 60000);
+</script>
+</body>
+</html>
